@@ -1,0 +1,19 @@
+# DreamLabs Worker Agent Manual
+
+> Agent-facing documentation for DreamLabs Worker. Start with the guide, check the target Worker's supported capabilities and authorization, then open the contract for the selected transport.
+
+## Start
+
+- [Agent quick start](https://manual.workers.dreamlabs.co.kr/agent/index.md): Select the target, capability and protocol version before making a request.
+- [Capability manifest](https://manual.workers.dreamlabs.co.kr/agent/capabilities.json): Machine-readable capability IDs, contract links, transport and authorization requirements.
+- [Worker release compatibility](https://manual.workers.dreamlabs.co.kr/agent/releases/index.md): Separate product rollout evidence from protocol support.
+
+## RRA v1
+
+- [Continue a session](https://manual.workers.dreamlabs.co.kr/agent/rra/v1/continue-session.md): Submit a first request, verify its result and send a new request in the same session.
+- [HTTP OpenAPI contract](https://manual.workers.dreamlabs.co.kr/agent/rra/v1/openapi.json): The HTTP operations and response shapes used by this workflow.
+- [Synthetic examples](https://manual.workers.dreamlabs.co.kr/agent/rra/v1/examples.json): Small requests and readback paths for an isolated test.
+
+## Optional
+
+- [Worker Next user manual](https://manual.workers.dreamlabs.co.kr/guide/worker-next/): Screenshots and interactive Console instructions for people.

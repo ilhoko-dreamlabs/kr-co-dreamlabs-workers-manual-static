@@ -1,0 +1,339 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DreamLabs Worker Remote Request API v1",
+    "version": "1.0.0",
+    "description": "Caller HTTP contract for starting and continuing a conversation. Replace the example origin with the HTTPS origin of the authorized Worker."
+  },
+  "servers": [{ "url": "https://worker.example.invalid" }],
+  "security": [{ "rraKey": [] }],
+  "externalDocs": { "url": "https://manual.workers.dreamlabs.co.kr/agent/rra/v1/continue-session.md" },
+  "paths": {
+    "/api/v1/requests": {
+      "post": {
+        "operationId": "submitRequest",
+        "summary": "Submit a new request or a new turn in an existing session",
+        "description": "Omit sessionId to start a new session. To continue it, use the sessionId confirmed in the successful terminal result, the same owning Worker API key, and a new Idempotency-Key. If a previous submission is uncertain, preserve its original key and body.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "One unique value per intended turn. Keep the original value for an exact replay of the same submission. Use trimmed printable text of at most 200 UTF-16 code units and 256 UTF-8 bytes.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SubmitRequest" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A terminal record is available. Only state=completed is a successful execution.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TerminalSubmission" } }
+            }
+          },
+          "202": {
+            "description": "Accepted or running. Use requestId to poll resultUrl on the same Worker origin.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AcceptedSubmission" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/InvalidKey" },
+          "403": { "$ref": "#/components/responses/AccessDisabled" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/Saturated" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/api/v1/requests/{requestId}/result": {
+      "get": {
+        "operationId": "getRequestResult",
+        "summary": "Read the result of a caller-owned request",
+        "parameters": [
+          { "name": "requestId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/RequestId" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terminal result. Check terminal and state before reusing the session ID.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TerminalResult" } }
+            }
+          },
+          "202": {
+            "description": "Still accepted or running. Poll this request again with a bounded wait.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PendingResult" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/InvalidKey" },
+          "403": { "$ref": "#/components/responses/AccessDisabled" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/sessions/{sessionId}": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Read a caller-owned conversation and its retained messages",
+        "parameters": [
+          { "name": "sessionId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/SessionId" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session, including stored user and assistant messages and their request IDs.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ConversationSession" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/InvalidKey" },
+          "403": { "$ref": "#/components/responses/AccessDisabled" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "rraKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Worker RRA API key",
+        "description": "Use a Remote Request API key issued by the target Worker. The key's owner scopes request and session reads."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed authorization, invalid ID or payload, or a rejected request field such as an invalid session binding.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "InvalidKey": {
+        "description": "REMOTE_API_KEY_INVALID. Authentication failed.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "AccessDisabled": {
+        "description": "REMOTE_API_DISABLED, REMOTE_API_KEY_DISABLED, or REMOTE_API_KEY_EXPIRED. Ask the operator to check access.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "NotFound": {
+        "description": "REMOTE_REQUEST_NOT_FOUND. The requested resource is missing or not owned by this key.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "Conflict": {
+        "description": "REMOTE_SESSION_BUSY means to wait for the active request before a new turn. REMOTE_IDEMPOTENCY_CONFLICT means the same key identifies a different submission. Other conflicts can require operator review.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "Saturated": {
+        "description": "REMOTE_INGRESS_SATURATED. Capacity was full and the submission did not mutate state. Respect Retry-After and preserve the intended submission's key and body.",
+        "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 0 }, "description": "Wait in seconds. The Worker currently sends 5." } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "InternalError": {
+        "description": "REMOTE_REQUEST_INTERNAL_ERROR. Determine whether any submission was recorded before attempting recovery.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      },
+      "Unavailable": {
+        "description": "Execution is disabled or unavailable. For REMOTE_REQUEST_EXECUTION_UNAVAILABLE, retryRecommended is false. Stop automatic submissions and check the original request.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallerError" } } }
+      }
+    },
+    "schemas": {
+      "RequestId": { "type": "string", "pattern": "^req-[a-f0-9]{32}$" },
+      "SessionId": { "type": "string", "pattern": "^rsn-[a-f0-9]{32}$" },
+      "MessageId": { "type": "string", "pattern": "^rmsg-[a-f0-9]{32}$" },
+      "AttachmentId": { "type": "string", "pattern": "^att-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+      "ActiveState": { "enum": ["accepted", "running"] },
+      "TerminalState": { "enum": ["completed", "blocked", "failed", "cancelled", "expired", "reconciliation_required"] },
+      "SubmitRequest": {
+        "type": "object",
+        "required": ["prompt"],
+        "additionalProperties": false,
+        "properties": {
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 262144, "description": "Text for this turn. The Worker limits its UTF-8 bytes using server settings." },
+          "waitSeconds": { "type": "integer", "minimum": 0, "maximum": 30, "default": 0, "description": "Optional wait for a terminal result. The Worker can configure a lower maximum." },
+          "sessionId": { "anyOf": [{ "$ref": "#/components/schemas/SessionId" }, { "type": "null" }], "description": "Omit for the first turn. Pass the same confirmed session ID only for a new turn in that conversation." },
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "description": "Previously uploaded references only. Duplicate IDs are compared after normalization. Omit this field for the text-only continuation procedure.",
+            "items": {
+              "type": "object",
+              "required": ["attachmentId"],
+              "additionalProperties": false,
+              "properties": { "attachmentId": { "$ref": "#/components/schemas/AttachmentId" } }
+            }
+          }
+        }
+      },
+      "ConversationBinding": {
+        "type": "object",
+        "required": ["requestId", "sessionId", "userMessageId", "assistantMessageId", "attachmentIds", "auditReconciliationRequired", "updatedAt"],
+        "properties": {
+          "requestId": { "$ref": "#/components/schemas/RequestId" },
+          "sessionId": { "anyOf": [{ "$ref": "#/components/schemas/SessionId" }, { "type": "null" }] },
+          "userMessageId": { "anyOf": [{ "$ref": "#/components/schemas/MessageId" }, { "type": "null" }] },
+          "assistantMessageId": { "anyOf": [{ "$ref": "#/components/schemas/MessageId" }, { "type": "null" }] },
+          "attachmentIds": { "type": "array", "items": { "$ref": "#/components/schemas/AttachmentId" } },
+          "auditReconciliationRequired": { "type": "boolean" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AcceptedSubmission": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ConversationBinding" },
+          {
+            "type": "object",
+            "required": ["status", "state", "resultUrl", "replay"],
+            "properties": {
+              "status": { "const": "accepted" },
+              "state": { "$ref": "#/components/schemas/ActiveState" },
+              "resultUrl": { "type": "string", "pattern": "^/api/v1/requests/req-[a-f0-9]{32}/result$" },
+              "replay": { "type": "boolean" },
+              "maintenanceHold": {
+                "type": "object",
+                "required": ["held", "queueId", "heldByAssignmentId", "replayed"],
+                "properties": {
+                  "held": { "const": true },
+                  "queueId": { "type": "string" },
+                  "heldByAssignmentId": { "type": "string" },
+                  "replayed": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ResultSnapshot": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ConversationBinding" },
+          {
+            "type": "object",
+            "required": ["status", "schema_version", "receivedAt", "execution"],
+            "properties": {
+              "status": { "const": "ok" },
+              "schema_version": { "const": "standalone-worker-remote-request-status.v1" },
+              "receivedAt": { "type": "string", "format": "date-time" },
+              "execution": {
+                "type": "object",
+                "required": ["startedAt", "finishedAt", "durationMs", "wikiAccess", "wikiIntent", "wikiToolSessionProvided", "wikiBaseRevisionId", "wikiCommittedRevisionId", "wikiOperation", "wikiMutationApplied"],
+                "properties": {
+                  "startedAt": { "type": ["string", "null"], "format": "date-time" },
+                  "finishedAt": { "type": ["string", "null"], "format": "date-time" },
+                  "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+                  "wikiAccess": { "enum": ["none", "read", "maintain"] },
+                  "wikiIntent": { "enum": ["none", "read", "maintain", "archive", "purge-blocked"] },
+                  "wikiToolSessionProvided": { "type": "boolean" },
+                  "wikiBaseRevisionId": { "type": ["string", "null"] },
+                  "wikiCommittedRevisionId": { "type": ["string", "null"] },
+                  "wikiOperation": { "enum": ["none", "read", "create", "update", "archive"] },
+                  "wikiMutationApplied": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PendingResult": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ResultSnapshot" },
+          {
+            "type": "object",
+            "required": ["terminal", "state", "response"],
+            "properties": {
+              "terminal": { "const": false },
+              "state": { "$ref": "#/components/schemas/ActiveState" },
+              "response": { "type": "null" }
+            }
+          }
+        ]
+      },
+      "TerminalResult": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ResultSnapshot" },
+          {
+            "type": "object",
+            "required": ["terminal", "state", "response"],
+            "properties": {
+              "terminal": { "const": true },
+              "state": { "$ref": "#/components/schemas/TerminalState" },
+              "response": {
+                "type": "object",
+                "required": ["resultSummary", "objectiveStatus", "turnStatus", "exitCode", "usage", "errorCode"],
+                "properties": {
+                  "resultSummary": { "type": ["string", "null"] },
+                  "objectiveStatus": { "type": ["string", "null"] },
+                  "turnStatus": { "type": ["string", "null"] },
+                  "exitCode": { "type": ["integer", "null"] },
+                  "usage": { "type": ["object", "null"] },
+                  "errorCode": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TerminalSubmission": {
+        "allOf": [
+          { "$ref": "#/components/schemas/TerminalResult" },
+          { "type": "object", "required": ["replay"], "properties": { "replay": { "type": "boolean" } } }
+        ]
+      },
+      "ConversationSession": {
+        "type": "object",
+        "required": ["status", "schema_version", "sessionId", "keyId", "keyLabelSnapshot", "title", "activeRequestId", "createdAt", "updatedAt", "messages", "revision"],
+        "properties": {
+          "status": { "const": "ok" },
+          "schema_version": { "const": "standalone-worker-remote-request-conversation-session.v1" },
+          "sessionId": { "$ref": "#/components/schemas/SessionId" },
+          "keyId": { "type": "string", "pattern": "^key-[a-f0-9]{24}$" },
+          "keyLabelSnapshot": { "type": "string" },
+          "title": { "type": "string" },
+          "activeRequestId": { "anyOf": [{ "$ref": "#/components/schemas/RequestId" }, { "type": "null" }] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "messages": { "type": "array", "items": { "$ref": "#/components/schemas/ConversationMessage" } },
+          "revision": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "ConversationMessage": {
+        "type": "object",
+        "required": ["messageId", "requestId", "role", "status", "content", "attachmentIds", "createdAt", "updatedAt"],
+        "properties": {
+          "messageId": { "$ref": "#/components/schemas/MessageId" },
+          "requestId": { "$ref": "#/components/schemas/RequestId" },
+          "role": { "enum": ["user", "assistant"] },
+          "status": { "enum": ["pending", "completed", "blocked"] },
+          "content": { "type": "string" },
+          "attachmentIds": { "type": "array", "items": { "$ref": "#/components/schemas/AttachmentId" } },
+          "traceId": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CallerError": {
+        "type": "object",
+        "required": ["status", "code", "message", "updatedAt"],
+        "properties": {
+          "status": { "const": "blocked" },
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "mutationApplied": { "type": "boolean" },
+          "retryRecommended": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

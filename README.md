@@ -45,6 +45,7 @@ python -m http.server 43817 --bind 127.0.0.1 --directory .
 
 ## 편집
 
+- `llms.txt`와 `agent/`: 에이전트 문서 발견 주소, 기능 목록, RRA v1 OpenAPI, 합성 예제와 호환 범위. 제품 배포 시 대상 기능의 권한·규약·예제를 구현과 대조하고 `agent/releases/index.md`에 변경을 기록합니다.
 - `scripts/worker-next-guide.mjs`: Worker Next 진입 페이지와 첫 대화·파일 결과 실습. 공개 주소는 `/guide/worker-next/`이며 적용 기록과 설정·RRA 상세 문서를 연결합니다.
 - `assets/captures/2026-12-09/`: 12월 9일 Console Next 소스를 사용한 Chromium 데스크톱과 WebKit 모바일의 로컬 테스트 화면입니다.
 - `scripts/build-sample.mjs`, `scripts/full-guides.mjs`, `scripts/latest-guides.mjs`, `scripts/release-history.mjs`, `scripts/candidate-*.mjs`: 문서 내용과 HTML 생성
@@ -57,6 +58,8 @@ python -m http.server 43817 --bind 127.0.0.1 --directory .
 
 
 생성된 HTML 대신 생성 스크립트를 편집하고 다시 빌드합니다. 기존 버전 캡처는 덮어쓰지 않고 촬영일/제품 릴리스별로 추가합니다. 원본 캡처에는 계정 정보와 다른 작업이 포함될 수 있으므로 공개 저장소에 넣지 않습니다.
+
+매뉴얼 검증은 `node scripts/check-site.mjs`와 `node scripts/check-agent-manual.mjs`를 실행합니다. RRA 계약이 바뀌면 승인된 시험 환경에서 첫 요청과 후속 요청의 완료 결과, 세션 및 메시지 기록을 확인합니다.
 
 ## 검증 범위
 
