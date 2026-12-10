@@ -45,6 +45,8 @@ python -m http.server 43817 --bind 127.0.0.1 --directory .
 
 ## 편집
 
+- `scripts/worker-next-guide.mjs`: Worker Next 진입 페이지와 첫 대화·파일 결과 실습. 공개 주소는 `/guide/worker-next/`이며 적용 기록과 설정·RRA 상세 문서를 연결합니다.
+- `assets/captures/2026-12-09/`: 12월 9일 Console Next 소스를 사용한 Chromium 데스크톱과 WebKit 모바일의 로컬 테스트 화면입니다.
 - `scripts/build-sample.mjs`, `scripts/full-guides.mjs`, `scripts/latest-guides.mjs`, `scripts/release-history.mjs`, `scripts/candidate-*.mjs`: 문서 내용과 HTML 생성
 - `scripts/test-cases.mjs`: 기능별 시작 조건·실행 순서·통과 기준·증거
 - `guide/manual.css`: 공통 화면 구성

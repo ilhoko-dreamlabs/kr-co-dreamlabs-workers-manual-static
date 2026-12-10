@@ -4,6 +4,7 @@
 
 | 범위 | 공개 문서 | 확인 상태 |
 |---|---|---|
+| Worker Next 시작·대화·결과 파일·설정·RRA 진입 | `guide/worker-next/` | 12월 9일 Worker 0 적용 기록과 같은 소스의 로컬 Chromium·WebKit 캡처 4장. 실제 운영 화면과 실기기 검사 별도. |
 | 새 요청·상태·검색·후속 요청 | `guide/new-session/`, `task-status/`, `session-search/`, `follow-up/` | 가상 회의 메모를 실제로 실행해 정상 응답과 후속 결과 확인. 첫 실행 차단도 실제 기록 |
 | 대시보드 Action·Operations·Projects·Knowledge·PARA | `dashboard/`, `dashboard-views/` | 다섯 메뉴의 과거 화면 확인. 10월 16일 이미지의 worker0 실행·건강은 확인됐지만 Action 제목·출처·요청자·세션 이동의 운영 결과·새 화면 전 |
 | 모델·추론 강도·속도 | `execution-options/` | 선택 UI 확인, 옵션별 비교 실행 전 |
