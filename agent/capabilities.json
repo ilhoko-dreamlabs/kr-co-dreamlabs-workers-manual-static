@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "documentRevision": "2026-12-10",
+  "capabilities": [
+    {
+      "id": "rra.http.continue-session",
+      "protocol": "rra",
+      "protocolVersion": "v1",
+      "transport": "http",
+      "documentation": "rra/v1/continue-session.md#external-http",
+      "contract": "rra/v1/openapi.json",
+      "examples": "rra/v1/examples.json",
+      "compatibility": "releases/index.md",
+      "prerequisites": [
+        "Target HTTPS endpoint with RRA v1 enabled",
+        "Valid target-scoped RRA API key",
+        "Permission to send the requested work to this target"
+      ],
+      "authorization": {
+        "credential": "target-rra-bearer-key",
+        "perRequestConsoleApproval": false,
+        "submissionEffect": "creates-or-continues-remote-work",
+        "resultLookupEffect": "read-only"
+      }
+    },
+    {
+      "id": "rra.worker.continue-session",
+      "protocol": "rra",
+      "protocolVersion": "v1",
+      "transport": "worker-tool",
+      "documentation": "rra/v1/continue-session.md#worker-to-worker",
+      "tools": ["rra.targets", "rra.preview", "rra.status"],
+      "examples": "rra/v1/examples.json",
+      "compatibility": "releases/index.md",
+      "prerequisites": [
+        "Current Console Chat and an allowed RRA Connector",
+        "User scope for the target and requested work"
+      ],
+      "authorization": {
+        "credential": "authorized-console-chat-and-connector",
+        "perRequestConsoleApproval": true,
+        "previewEffect": "prepares-approval-without-remote-send",
+        "approvalEffect": "may-send-only-the-approved-request",
+        "resultLookupEffect": "read-only"
+      }
+    }
+  ]
+}

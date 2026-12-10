@@ -176,7 +176,7 @@ const home=`
       <a href="worker-next/#settings"><strong>설정·연결·스킬</strong><small>내 역할에 맞는 설정과 연결을 찾습니다.</small></a>
     </div>
   </section>
-  <p class="release-home-link"><a href="rra-integration/">RRA v1 개발자 가이드 →</a> <a href="rra-session-continuation/">RRA 세션 이어가기 →</a> <a href="release-history/">버전별 개선 이력 →</a></p>
+  <p class="release-home-link"><a href="../agent/">에이전트 매뉴얼 →</a> <a href="rra-integration/">RRA v1 개발자 가이드 →</a> <a href="rra-session-continuation/">RRA 세션 이어가기 →</a> <a href="release-history/">버전별 개선 이력 →</a></p>
   <div class="note"><strong>배포 기록</strong><a href="release-history/#worker0-console-20261209">2026년 12월 9일 Worker 0 적용 내용</a>에서 운영 적용과 별도로 확인이 필요한 항목을 볼 수 있습니다. 다른 워커나 이전 콘솔을 사용한다면 상세 문서에 적힌 버전과 캡처 날짜를 확인하세요.</div>
   <nav class="category-jump" aria-label="기능 분류 바로 가기"><strong>기능 찾기</strong>${categories.map((category,n)=>`<a href="#category-${n+1}">${esc(category)}</a>`).join('')}</nav>
   ${catalog}
@@ -185,6 +185,7 @@ await writeFile(path.join(out,'index.html'),shell(null,home,true),'utf8');
 const rootHome=shell(null,home,true)
   .replaceAll('href="manual.css"','href="guide/manual.css"')
   .replaceAll('src="manual.js"','src="guide/manual.js"')
-  .replace(/href="([a-z0-9-]+)\/(#[a-z0-9-]+)?"/g,'href="guide/$1/$2"');
+  .replace(/href="([a-z0-9-]+)\/(#[a-z0-9-]+)?"/g,'href="guide/$1/$2"')
+  .replaceAll('href="../agent/"','href="agent/"');
 await writeFile(path.join(root,'index.html'),rootHome,'utf8');
 console.log(`Generated ${pages.length+1} static guide pages.`);
