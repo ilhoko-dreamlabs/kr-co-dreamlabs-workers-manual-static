@@ -36,7 +36,7 @@ const worker0ConsoleUpdate = {
       </ul>
       <p><strong>사용 방법</strong> Worker 0의 Console에 로그인하고 대화를 엽니다. 실행 중에는 활동을 확인하고, 완료 후 최종 답변에서 제공된 파일 링크를 선택합니다. 다운로드가 실패하면 같은 계정으로 로그인 상태와 저장된 답변의 파일 링크를 먼저 확인합니다.</p>
       <p><strong>확인 범위</strong> 12월 9일 Worker 0의 실행 이미지·상태·Console 자산과 결과 파일의 로그인 보호를 확인했습니다. 실제 데스크톱·모바일 사용자 확인과 새 Codex 이미지 생성 시험은 남아 있으며, 이번 배포의 실제 화면은 촬영하지 않았습니다. 다른 Worker와 Windows Portable 적용은 별도입니다.</p>
-      <a href="../console-next/">Console Next 사용법 보기</a>
+      <a href="../worker-next/#chat">Worker Next 대화와 진행 상태</a> · <a href="../worker-next/#result-files">결과 파일 받기</a>
     </section>`,
 };
 
